@@ -36,10 +36,8 @@ def search_docs(query, limit=3):
     query = query.lower()
     matches = []
     
-    # Simple heuristic: find files containing the query terms
-    # In a real production app, we would use a vector DB or full-text index.
-    
-    files = glob.glob(os.path.join(DOCS_PATH, "**", "*.html"), recursive=True)
+    # Split query into keywords to allow fuzzy matching
+    keywords = [w for w in query.split() if len(w) > 3]
     
     scored_files = []
     
@@ -47,7 +45,14 @@ def search_docs(query, limit=3):
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read().lower()
-                score = content.count(query)
+                
+                # New scoring: Sum of keyword occurrences
+                if not keywords:
+                    # Fallback for short queries
+                    score = content.count(query)
+                else:
+                    score = sum(content.count(word) for word in keywords)
+                
                 if score > 0:
                     scored_files.append((score, file_path))
         except:
